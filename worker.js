@@ -556,7 +556,7 @@ async function handleSubmit(request, env) {
 
   try {
     await env.DB.prepare(
-      "INSERT INTO orders (id, type, grade, subject, bundle, amount, phone, student_code, payment_method, sender_phone, receipt_type, receipt_size, coupon_code, discount_amount, status, telegram_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'pending')"
+      "INSERT INTO orders (id, type, grade, subject, bundle, amount, phone, student_code, payment_method, sender_phone, receipt_type, receipt_size, coupon_code, discount_amount, status, telegram_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'pending')"
     ).bind(
       id, type, grade, subject, bundle ? 1 : 0, amount, phone, studentCode,
       paymentMethod, senderPhone, receipt.type, receipt.size, couponCode || null, discountAmount
