@@ -363,6 +363,7 @@ async function submitPaidOrder() {
     payload.append("type", pendingOrder.type);
     payload.append("grade", pendingOrder.grade);
     payload.append("subject", pendingOrder.subject);
+    if (pendingOrder.chaptersCount) payload.append("chaptersCount", pendingOrder.chaptersCount);
     payload.append("bundle", String(Boolean(pendingOrder.bundle)));
     payload.append("couponCode", pendingOrder.bundle ? "" : (pendingOrder.couponCode || ""));
     payload.append("phone", pendingOrder.phone);
@@ -434,7 +435,14 @@ async function handleSubmission(event) {
     return;
   }
 
-  pendingOrder = { type, grade, subject, phone, studentCode, password, consent, bundle: false, couponCode: "", discountAmount: 0 };
+  const chaptersCountInput = document.querySelector("#chapters-count");
+  const chaptersCount = chaptersCountInput?.value.trim() || "";
+  if (chaptersCount && (!/^\d+$/.test(chaptersCount) || Number(chaptersCount) < 1 || Number(chaptersCount) > 1000)) {
+    showError("عدد الفصول يجب أن يكون رقمًا صحيحًا من 1 إلى 1000.");
+    return;
+  }
+
+  pendingOrder = { type, grade, subject, phone, studentCode, password, consent, chaptersCount, bundle: false, couponCode: "", discountAmount: 0 };
   submitButton.disabled = true;
   submitButton.querySelector("span").textContent = "جاري تجهيز الدفع...";
 
