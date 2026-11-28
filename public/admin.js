@@ -57,7 +57,6 @@ function renderOrder(order) {
     ["المبلغ", order.amount + " جنيه"],
     ["كوبون الخصم", order.coupon_code || "—"],
     ["قيمة الخصم", (order.discount_amount || 0) + " جنيه"],
-    ["عدد الفصول المطلوب", order.chapters_count ?? "غير محدد"],
     ["وسيلة الدفع", order.payment_method],
     ["رقم المحوّل", order.sender_phone],
     ["إشعار Telegram", order.telegram_status === "sent" ? "تم الإرسال" : order.telegram_status === "failed" ? "تعذر الإرسال" : "قيد الإرسال"]
