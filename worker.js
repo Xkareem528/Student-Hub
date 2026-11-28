@@ -313,7 +313,7 @@ async function handleAdmin(request, env) {
   if (path === "/api/admin/orders" && request.method === "GET") {
     const status = url.searchParams.get("status") || "";
     const query = (url.searchParams.get("q") || "").trim().slice(0, 80);
-    let sql = "SELECT id, created_at, updated_at, type, grade, subject, bundle, amount, phone, student_code, payment_method, sender_phone, coupon_code, discount_amount, status, telegram_status FROM orders";
+    let sql = "SELECT id, created_at, updated_at, type, grade, subject, bundle, amount, phone, student_code, payment_method, sender_phone, coupon_code, discount_amount, chapters_count, status, telegram_status FROM orders";
     const clauses = [];
     const values = [];
     if (status && STATUS_LABELS[status]) {
@@ -424,7 +424,7 @@ async function handleTrack(request, env) {
   }
 
   const order = await env.DB.prepare(
-    "SELECT id, phone, created_at, updated_at, subject, grade, amount, status FROM orders WHERE id = ? LIMIT 1"
+    "SELECT id, phone, created_at, updated_at, subject, grade, amount, chapters_count, status FROM orders WHERE id = ? LIMIT 1"
   ).bind(orderId).first();
 
   if (order && normalizeEgyptPhone(order.phone) !== phone) {
@@ -444,6 +444,7 @@ async function handleTrack(request, env) {
       subject: order.subject,
       grade: order.grade,
       amount: order.amount,
+      chaptersCount: order.chapters_count,
       status: order.status,
       statusLabel: STATUS_LABELS[order.status] || "قيد المراجعة"
     }
@@ -482,6 +483,11 @@ async function handleSubmit(request, env) {
   const senderPhone = data.get("senderPhone");
   const receipt = data.get("receipt");
   const bundle = data.get("bundle") === "true";
+  const chaptersCountInput = data.get("chaptersCount");
+  const chaptersCount = chaptersCountInput === null || chaptersCountInput === "" ? null : Number(chaptersCountInput);
+  if (chaptersCount !== null && (!Number.isInteger(chaptersCount) || chaptersCount < 1 || chaptersCount > 1000)) {
+    return json({ ok: false, message: "عدد الفصول يجب أن يكون رقمًا صحيحًا من 1 إلى 1000." }, 400);
+  }
 
   const allowedTypes = ["حكومي", "لغات"];
   const allowedGrades = ["أولى بكالوريا", "تانية بكالوريا"];
@@ -537,6 +543,7 @@ async function handleSubmit(request, env) {
     "الصف: " + grade,
     "الطلب: " + orderDescription,
     "المادة المختارة: " + subject,
+    "عدد الفصول المطلوب: " + (chaptersCount === null ? "غير محدد" : chaptersCount),
     "المبلغ قبل الخصم: " + (amount + discountAmount) + " جنيه",
     ...(couponCode ? ["كوبون الخصم: " + couponCode, "قيمة الخصم: " + discountAmount + " جنيه"] : []),
     "المبلغ المطلوب: " + amount + " جنيه",
@@ -550,10 +557,10 @@ async function handleSubmit(request, env) {
 
   try {
     await env.DB.prepare(
-      "INSERT INTO orders (id, type, grade, subject, bundle, amount, phone, student_code, payment_method, sender_phone, receipt_type, receipt_size, coupon_code, discount_amount, status, telegram_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'pending')"
+      "INSERT INTO orders (id, type, grade, subject, bundle, amount, phone, student_code, payment_method, sender_phone, receipt_type, receipt_size, coupon_code, discount_amount, chapters_count, status, telegram_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'pending')"
     ).bind(
       id, type, grade, subject, bundle ? 1 : 0, amount, phone, studentCode,
-      paymentMethod, senderPhone, receipt.type, receipt.size, couponCode || null, discountAmount
+      paymentMethod, senderPhone, receipt.type, receipt.size, couponCode || null, discountAmount, chaptersCount
     ).run();
   } catch (error) {
     console.error("Order storage error:", error.message);
