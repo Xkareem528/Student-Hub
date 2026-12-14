@@ -282,7 +282,7 @@ async function handleAdmin(request, env) {
     }
     return json({ ok: true, message: "تم إنشاء كلمة المرور." });
   }
-  const tofasCodeToggle = path.match(/^\\/api\\/admin\\/tofas\\/codes\\/([a-f0-9-]+)$/i);
+  const tofasCodeToggle = path.match(/^\/api\/admin\/tofas\/codes\/([a-f0-9-]+)$/i);
   if (tofasCodeToggle && request.method === "PATCH") {
     let body;
     try { body = await request.json(); } catch { return json({ ok: false, message: "بيانات غير صالحة." }, 400); }
