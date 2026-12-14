@@ -75,6 +75,15 @@
         </div><div class="settings-actions"><button class="primary" type="submit">إنشاء الكوبون</button><span id="coupon-form-message" class="message" role="status"></span></div></form>
         <div id="coupons-list" class="coupons-list"></div>
       </section>
+      <section class="card settings-card" id="tofas-card">
+        <div class="orders-heading"><div><div class="eyebrow">TOFAS SOLVER</div><h2>إدارة كلمات مرور TOFAS</h2></div><span class="muted">إنشاء كلمات مرور وإيقافها وقتما تريد</span></div>
+        <form id="tofas-code-form"><div class="settings-grid">
+          <label>كلمة المرور الجديدة<input name="code" type="text" minlength="6" maxlength="64" pattern="[A-Za-z0-9_-]{6,64}" autocomplete="off" required></label>
+          <label>اسم/ملاحظة للكود (اختياري)<input name="label" maxlength="60" placeholder="مثال: دفعة ديسمبر"></label>
+        </div><div class="settings-actions"><button class="primary" type="submit">إنشاء كلمة المرور</button><span id="tofas-code-message" class="message" role="status"></span></div></form>
+        <div id="tofas-codes-list" class="coupons-list"></div>
+        <p class="muted">تُحفظ كلمات المرور على هيئة بصمة مشفّرة، ولا يمكن عرضها مرة أخرى بعد الإنشاء.</p>
+      </section>
       <section class="card settings-card" id="site-settings-card">
         <div class="orders-heading"><div><div class="eyebrow">SITE CONTROL</div><h2>إعدادات الموقع</h2></div><span class="muted">تحكم مباشر في تجربة الطلاب</span></div>
         <form id="site-settings-form">
