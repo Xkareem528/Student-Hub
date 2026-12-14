@@ -218,6 +218,7 @@ async function refresh() {
   try {
     await loadOrders();
     await loadCoupons();
+    await loadTofasCodes();
     showMessage($("#dashboard-message"), "تم تحديث البيانات.");
   } catch (error) {
     showMessage($("#dashboard-message"), error.message, true);
@@ -245,6 +246,7 @@ $("#login-form").addEventListener("submit", async (event) => {
     await loadOrders();
     await loadSettings();
     await loadCoupons();
+    await loadTofasCodes();
   } catch (error) {
     showMessage($("#login-message"), error.message, true);
   } finally {
@@ -264,4 +266,26 @@ $("#search-button").addEventListener("click", refresh);
 $("#status-filter").addEventListener("change", refresh);
 $("#search").addEventListener("keydown", event => {
   if (event.key === "Enter") refresh();
+});
+
+
+function renderTofasCode(item) {
+  const card = make("article", "coupon-item"), info = make("div", "coupon-info");
+  info.append(make("strong", "", item.label || "كود TOFAS"), make("small", "", new Date(item.created_at.replace(" ", "T") + "Z").toLocaleString("ar-EG")), make("span", "coupon-state", item.active ? "مفعّل" : "متوقف"));
+  const toggle = make("button", "ghost", item.active ? "إيقاف" : "تفعيل"); toggle.type = "button";
+  toggle.addEventListener("click", async () => { toggle.disabled = true; try { await api("/api/admin/tofas/codes/" + encodeURIComponent(item.id), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ active: !item.active }) }); await loadTofasCodes(); } catch (error) { showMessage($("#tofas-code-message"), error.message, true); toggle.disabled = false; } });
+  card.append(info, toggle); return card;
+}
+async function loadTofasCodes() {
+  const data = await api("/api/admin/tofas/codes"), list = $("#tofas-codes-list"); list.replaceChildren();
+  if (!data.codes?.length) { list.append(make("p", "empty", "لم يتم إنشاء كلمات مرور بعد.")); return; }
+  data.codes.forEach(item => list.append(renderTofasCode(item)));
+}
+$("#tofas-code-form").addEventListener("submit", async event => {
+  event.preventDefault(); const form = event.currentTarget, button = form.querySelector('button[type="submit"]');
+  button.disabled = true; showMessage($("#tofas-code-message"), "جاري إنشاء كلمة المرور...");
+  try {
+    await api("/api/admin/tofas/codes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: form.elements.code.value.trim(), label: form.elements.label.value.trim() }) });
+    form.reset(); showMessage($("#tofas-code-message"), "تم إنشاء كلمة المرور. احتفظ بها؛ لن تظهر مرة أخرى."); await loadTofasCodes();
+  } catch (error) { showMessage($("#tofas-code-message"), error.message, true); } finally { button.disabled = false; }
 });
