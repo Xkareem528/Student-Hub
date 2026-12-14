@@ -261,6 +261,37 @@ async function handleAdmin(request, env) {
     return json({ ok: false, message: "قاعدة بيانات D1 غير مربوطة بالـ Worker بعد." }, 503);
   }
 
+
+  if (path === "/api/admin/tofas/codes" && request.method === "GET") {
+    const rows = await env.DB.prepare("SELECT id, label, active, created_at FROM tofas_access_codes ORDER BY created_at DESC").all();
+    return json({ ok: true, codes: rows.results || [] }, 200, { "cache-control": "no-store" });
+  }
+  if (path === "/api/admin/tofas/codes" && request.method === "POST") {
+    let body;
+    try { body = await request.json(); } catch { return json({ ok: false, message: "بيانات غير صالحة." }, 400); }
+    const code = typeof body.code === "string" ? body.code.trim() : "";
+    const label = typeof body.label === "string" ? body.label.trim().slice(0, 60) : "";
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(code)) return json({ ok: false, message: "استخدم كلمة مرور من 6 إلى 64 حرفًا أو رقمًا." }, 400);
+    const hash = Array.from(await digest(code)).map(byte => byte.toString(16).padStart(2, "0")).join("");
+    try {
+      await env.DB.prepare("INSERT INTO tofas_access_codes (id, code_hash, label, active) VALUES (?, ?, ?, 1)")
+        .bind(crypto.randomUUID(), hash, label || "كود TOFAS").run();
+    } catch (error) {
+      if (/unique|constraint/i.test(error.message || "")) return json({ ok: false, message: "كلمة المرور دي مستخدمة بالفعل." }, 409);
+      throw error;
+    }
+    return json({ ok: true, message: "تم إنشاء كلمة المرور." });
+  }
+  const tofasCodeToggle = path.match(/^\\/api\\/admin\\/tofas\\/codes\\/([a-f0-9-]+)$/i);
+  if (tofasCodeToggle && request.method === "PATCH") {
+    let body;
+    try { body = await request.json(); } catch { return json({ ok: false, message: "بيانات غير صالحة." }, 400); }
+    if (typeof body.active !== "boolean") return json({ ok: false, message: "الحالة غير صحيحة." }, 400);
+    const result = await env.DB.prepare("UPDATE tofas_access_codes SET active = ? WHERE id = ?").bind(body.active ? 1 : 0, tofasCodeToggle[1]).run();
+    if (!result.meta?.changes) return json({ ok: false, message: "كلمة المرور غير موجودة." }, 404);
+    return json({ ok: true });
+  }
+
   if (path === "/api/admin/settings" && request.method === "GET") {
     return json({ ok: true, settings: await readSiteSettings(env) }, 200, { "cache-control": "no-store" });
   }
@@ -621,6 +652,42 @@ async function handleApi(request, env) {
         "Telda": env.TELDA_RECEIVER || "@kareemahme675859"
       }
     });
+  }
+
+
+  if (url.pathname === "/api/tofas/submit" && request.method === "POST") {
+    if (!requireStorage(env)) return json({ ok: false, message: "الخدمة غير متاحة حاليًا." }, 503);
+    if (isRateLimited(request)) return json({ ok: false, message: "انتظر قليلًا قبل المحاولة مرة أخرى." }, 429);
+    let body;
+    try { body = await request.json(); } catch { return json({ ok: false, message: "راجع البيانات المدخلة." }, 400); }
+    const accessCode = typeof body.accessCode === "string" ? body.accessCode.trim() : "";
+    const topic = typeof body.topic === "string" ? body.topic.trim() : "";
+    const examDate = typeof body.examDate === "string" ? body.examDate : "";
+    const examTime = typeof body.examTime === "string" ? body.examTime : "";
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(accessCode) || topic.length < 3 || topic.length > 240 ||
+        !/^\\d{4}-\\d{2}-\\d{2}$/.test(examDate) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(examTime)) {
+      return json({ ok: false, message: "أكمل كلمة المرور وموضوع المراجعة وموعد الامتحان بشكل صحيح." }, 400);
+    }
+    if (examDate < new Date().toISOString().slice(0, 10)) return json({ ok: false, message: "تاريخ الامتحان يجب ألا يكون في الماضي." }, 400);
+    const hash = Array.from(await digest(accessCode)).map(byte => byte.toString(16).padStart(2, "0")).join("");
+    const codeRow = await env.DB.prepare("SELECT id FROM tofas_access_codes WHERE code_hash = ? AND active = 1").bind(hash).first();
+    if (!codeRow) return json({ ok: false, message: "كلمة المرور غير صحيحة أو غير مفعّلة." }, 401);
+    const id = crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO tofas_requests (id, access_code_id, topic, exam_date, exam_time) VALUES (?, ?, ?, ?, ?)")
+      .bind(id, codeRow.id, topic, examDate, examTime).run();
+    let telegramSent = false;
+    try {
+      await telegramMessage(env, [
+        "طلب مراجعة جديد — TOFAS",
+        "رقم الطلب: " + id,
+        "موضوع المراجعة: " + topic,
+        "تاريخ الامتحان: " + examDate,
+        "موعد الامتحان: " + examTime,
+        "تنبيه: الطلب للمراجعة والاستعداد التعليمي، وليس للدخول إلى حساب الطالب أو أداء الامتحان نيابةً عنه."
+      ].join("\\n"));
+      telegramSent = true;
+    } catch (error) { console.error("TOFAS Telegram notification error:", error.message); }
+    return json({ ok: true, telegramSent, message: "تم إرسال طلبك بنجاح. سنساعدك في الاستعداد للامتحان في الموعد الذي طلبته." });
   }
 
   if (url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env);

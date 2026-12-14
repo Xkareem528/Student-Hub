@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090817"><title>TOFAS Solver | EDU SOLVER</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+.tofas-wrap{max-width:650px;margin:55px auto;padding:0 20px}.tofas-card{background:rgba(19,17,39,.92);border:1px solid rgba(178,151,255,.2);border-radius:24px;padding:clamp(22px,5vw,38px);box-shadow:0 20px 70px #0005}.tofas-tag{color:#72e4e0;font-size:12px;letter-spacing:2px}.tofas-card h1{font-size:clamp(25px,5vw,36px);margin:12px 0}.tofas-card p{color:#b9b4ca;line-height:1.9}.tofas-fields{display:grid;gap:16px;margin-top:25px}.tofas-fields label{display:grid;gap:8px;color:#e8e3f5;font-size:13px}.tofas-fields input,.tofas-fields textarea{width:100%;border:1px solid rgba(178,151,255,.24);background:#100e20;color:#fff;border-radius:12px;padding:14px;font:inherit}.tofas-fields textarea{min-height:100px;resize:vertical}.tofas-submit{border:0;border-radius:12px;padding:15px;background:linear-gradient(120deg,#9b7bff,#67d7d2);color:#100d20;font-weight:800;font:inherit;cursor:pointer}.tofas-submit:disabled{opacity:.6;cursor:wait}.tofas-result{min-height:24px;color:#72e4e0}.tofas-result.error{color:#ff929e}.tofas-back{display:inline-block;color:#bbaaff;margin-top:18px;text-decoration:none}.tofas-note{font-size:12px!important;border-top:1px solid #ffffff18;padding-top:14px}
+</style>
+<script src="/tofas.js" defer></script>
+</head>
+<body><main class="tofas-wrap"><section class="tofas-card">
+<div class="tofas-tag">EDU SOLVER · TOFAS</div><h1>TOFAS Solver</h1>
+<p>احجز جلسة مراجعة واستعداد للامتحان. استخدم كلمة المرور التي حصلت عليها من إدارة المنصة.</p>
+<form id="tofas-form" class="tofas-fields">
+<label>كلمة مرور الخدمة<input name="accessCode" type="password" minlength="6" maxlength="64" autocomplete="off" required></label>
+<label>موضوع المراجعة<textarea name="topic" maxlength="240" placeholder="اكتب الموضوعات أو الأجزاء التي تريد مراجعتها" required></textarea></label>
+<label>تاريخ الامتحان<input name="examDate" type="date" required></label>
+<label>موعد الامتحان<input name="examTime" type="time" required></label>
+<button class="tofas-submit" type="submit">إرسال طلب المراجعة</button>
+<p id="tofas-result" class="tofas-result" role="status" aria-live="polite"></p>
+</form>
+<p class="tofas-note">لا تدخل بيانات حسابك المدرسي أو كلمة مرور حسابك هنا. الخدمة مخصصة للمراجعة والاستعداد، ولا تسجل الدخول إلى أنظمة الامتحانات نيابةً عنك.</p>
+<a class="tofas-back" href="/">← العودة إلى EDU SOLVER</a>
+</section></main></body></html>
